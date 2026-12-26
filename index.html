@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>黒ネコのお魚ブロック崩し / Kuro Cat Fish Breaker</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #12121a;
+            color: #fff;
+            font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            aspect-ratio: 3 / 4;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #1e2436;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #top-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            display: flex;
+            gap: 8px;
+            z-index: 20;
+        }
+
+        .ctrl-btn {
+            background: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            border: 1.5px solid rgba(255, 255, 255, 0.4);
+            border-radius: 20px;
+            padding: 5px 12px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 18, 30, 0.84);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .cat-icon {
+            font-size: 54px;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            font-size: 25px;
+            line-height: 1.3;
+            margin-bottom: 10px;
+            color: #ffd54f;
+        }
+
+        .desc {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #e0e6f0;
+            margin-bottom: 18px;
+            max-width: 360px;
+        }
+
+        .stage-select-box {
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 16px;
+            border-radius: 24px;
+        }
+
+        .stage-select-box label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ffd54f;
+        }
+
+        select {
+            background: #22283c;
+            color: #fff;
+            border: 1.5px solid #ffd54f;
+            border-radius: 12px;
+            padding: 5px 10px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .play-btn {
+            background: linear-gradient(135deg, #ff9800, #ff5722);
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            padding: 14px 44px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 87, 34, 0.45);
+        }
+
+        .play-btn:active {
+            transform: scale(0.96);
+        }
+
+        .score-board {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 14px 28px;
+            margin: 14px 0 22px;
+            width: 85%;
+            max-width: 300px;
+        }
+
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 16px;
+            margin: 6px 0;
+        }
+
+        .score-val {
+            font-weight: bold;
+            color: #ffd54f;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 16px;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+        .legend span {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 4px 10px;
+            border-radius: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="game-wrapper">
+        <canvas id="gameCanvas" width="480" height="640"></canvas>
+
+        <div id="top-controls">
+            <button id="langBtn" class="ctrl-btn">JP / EN</button>
+            <button id="muteBtn" class="ctrl-btn">🔊</button>
+        </div>
+
+        <div id="startScreen" class="overlay">
+            <div class="cat-icon">🐈‍⬛🐟</div>
+            <h1 id="titleText">黒ネコのお魚ブロック崩し</h1>
+            <p id="descText" class="desc">左右移動で毛糸玉を打ち返し、全10ステージのお魚ブロックをすべて集めよう！</p>
+
+            <div id="stageSelectBox" class="stage-select-box hidden">
+                <label id="stageLabel" for="stageSelect">開始ステージ:</label>
+                <select id="stageSelect"></select>
+            </div>
+
+            <button id="startBtn" class="play-btn">PLAY</button>
+
+            <div class="legend" id="legendBox">
+                <span>🐟 小魚(1回)</span>
+                <span>🦐 赤エビ(2回)</span>
+                <span>🥫 猫缶(3回)</span>
+                <span>✨ 黄金魚(アイテム確定)</span>
+            </div>
+        </div>
+
+        <div id="resultScreen" class="overlay hidden">
+            <div id="resultIcon" class="cat-icon">🎉</div>
+            <h1 id="resultTitle">GAME OVER</h1>
+            <p id="resultSub" class="desc"></p>
+            <div class="score-board">
+                <div class="score-row">
+                    <span id="scoreLabel">スコア</span>
+                    <span id="finalScore" class="score-val">0</span>
+                </div>
+                <div class="score-row">
+                    <span id="highScoreLabel">ハイスコア</span>
+                    <span id="finalHighScore" class="score-val">0</span>
+                </div>
+            </div>
+            <button id="retryBtn" class="play-btn">もう一度遊ぶ</button>
+        </div>
+    </div>
+    <script>
+        (() => {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+
+            const I18N = {
+                ja: {
+                    title: '黒ネコのお魚ブロック崩し',
+                    desc: '左右移動で毛糸玉を打ち返し、全10ステージのお魚ブロックをすべて集めよう！',
+                    stageLabel: '開始ステージ:',
+                    play: 'PLAY',
+                    retry: 'もう一度遊ぶ',
+                    gameOver: 'GAME OVER',
+                    gameOverSub: '毛糸玉を落としてしまった…！',
+                    allClear: '🎊 ALL CLEAR! 🎊',
+                    allClearSub: '全10ステージのお魚をコンプリート！黒ネコは大満足です！',
+                    stageClear: 'STAGE CLEAR!',
+                    lifeRecovered: 'ライフ全回復！',
+                    tapToLaunch: 'タップ / クリック / Space で発射！',
+                    score: 'スコア',
+                    highScore: 'ハイスコア',
+                    legend: new Array('🐟 小魚(1回)', '🦐 赤エビ(2回)', '🥫 猫缶(3回)', '✨ 黄金魚(アイテム確定)'),
+                    stageNames: new Array(
+                        '1. 昼下がりのキッチン', '2. 夕暮れの縁側', '3. 星降る夜空',
+                        '4. ふわふわ宇宙散歩', '5. オーロラの夜空', '6. お菓子の国',
+                        '7. 不思議な深海', '8. 黄金のネコ神殿', '9. 虹の架け橋', '10. 銀河の果て'
+                    )
+                },
+                en: {
+                    title: 'Kuro Cat Fish Breaker',
+                    desc: 'Move Kuro Cat to bounce the yarn ball and clear all 10 stages of fish blocks!',
+                    stageLabel: 'Start Stage:',
+                    play: 'PLAY',
+                    retry: 'PLAY AGAIN',
+                    gameOver: 'GAME OVER',
+                    gameOverSub: 'The yarn ball fell down...',
+                    allClear: '🎊 ALL CLEAR! 🎊',
+                    allClearSub: 'You cleared all 10 stages! Kuro Cat is super happy!',
+                    stageClear: 'STAGE CLEAR!',
+                    lifeRecovered: 'LIVES FULL RECOVERED!',
+                    tapToLaunch: 'Tap / Click / Space to Launch!',
+                    score: 'SCORE',
+                    highScore: 'HIGH SCORE',
+                    legend: new Array('🐟 Small Fish (1)', '🦐 Red Shrimp (2)', '🥫 Cat Can (3)', '✨ Gold Fish (Item 100%)'),
+                    stageNames: new Array(
+                        '1. Sunny Kitchen', '2. Sunset Porch', '3. Starry Night',
+                        '4. Space Walk', '5. Aurora Sky', '6. Candy Land',
+                        '7. Deep Ocean', '8. Golden Cat Temple', '9. Rainbow Bridge', '10. Edge of Galaxy'
+                    )
+                }
+            };
+
+            let lang = (navigator.language || '').startsWith('ja') ? 'ja' : 'en';
+
+            const STAGE_THEMES = new Array(
+                {top: '#4facfe', bottom: '#00f2fe', accent: 'rgba(255,255,255,0.2)'},
+                {top: '#fa709a', bottom: '#fee140', accent: 'rgba(255,255,255,0.2)'},
+                {top: '#141e30', bottom: '#243b55', accent: 'rgba(255,255,200,0.3)'},
+                {top: '#0f0c29', bottom: '#302b63', accent: 'rgba(180,160,255,0.3)'},
+                {top: '#11998e', bottom: '#1c2841', accent: 'rgba(100,255,218,0.25)'},
+                {top: '#ff9a9e', bottom: '#fecfef', accent: 'rgba(255,255,255,0.35)'},
+                {top: '#005c97', bottom: '#001529', accent: 'rgba(100,220,255,0.2)'},
+                {top: '#b78628', bottom: '#3e2723', accent: 'rgba(255,223,100,0.3)'},
+                {top: '#8e2de2', bottom: '#4a00e0', accent: 'rgba(255,200,255,0.25)'},
+                {top: '#000000', bottom: '#1b1464', accent: 'rgba(255,255,255,0.4)'}
+            );
+
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            let audioCtx = null;
+            let isMuted = false;
+
+            function initAudio() {
+                if (!audioCtx && AudioCtx) audioCtx = new AudioCtx();
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            }
+
+            function playTone(freq, type, duration, vol = 0.12, slideTo = null) {
+                if (isMuted) return;
+                initAudio();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            }
+
+            const SFX = {
+                paddle: () => playTone(380, 'triangle', 0.08, 0.15, 520),
+                wall: () => playTone(260, 'sine', 0.06, 0.1),
+                hit: () => playTone(480, 'square', 0.07, 0.08, 360),
+                break: () => playTone(620, 'triangle', 0.12, 0.14, 880),
+                goldBreak: () => {
+                    playTone(880, 'sine', 0.12, 0.15);
+                    setTimeout(() => playTone(1174, 'sine', 0.18, 0.15), 70);
+                },
+                item: () => {
+                    playTone(587, 'sine', 0.09, 0.14);
+                    setTimeout(() => playTone(784, 'sine', 0.09, 0.14), 65);
+                    setTimeout(() => playTone(1046, 'sine', 0.16, 0.14), 130);
+                },
+                loseLife: () => playTone(300, 'sawtooth', 0.35, 0.14, 110),
+                stageClear: () => {
+                    new Array(523.25, 659.25, 783.99, 1046.50).forEach((f, i) => {
+                        setTimeout(() => playTone(f, 'triangle', 0.18, 0.15), i * 90);
+                    });
+                },
+                gameOver: () => {
+                    new Array(392.00, 349.23, 329.63, 261.63).forEach((f, i) => {
+                        setTimeout(() => playTone(f, 'sawtooth', 0.22, 0.12), i * 140);
+                    });
+                }
+            };
+
+            const STORAGE_KEY_HIGH = 'kuro_cat_breaker_highscore';
+            const STORAGE_KEY_MAX_STAGE = 'kuro_cat_breaker_maxstage';
+
+            let highScore = parseInt(localStorage.getItem(STORAGE_KEY_HIGH) || '0', 10);
+            let maxUnlockedStage = Math.min(10, Math.max(1, parseInt(localStorage.getItem(STORAGE_KEY_MAX_STAGE) || '1', 10)));
+
+            const MAX_LIVES = 3;
+            const BALL_SPEED = 5.4;
+            const NORMAL_ITEM_DROP_RATE = 0.18;
+            const GOLD_ITEM_DROP_RATE = 1.0;
+
+            const PADDLE_BASE_W = 86;
+            const PADDLE_WIDE_W = 136;
+            const PADDLE_H = 16;
+            const PADDLE_Y = 585;
+
+            let gameState = 'START';
+            let currentStage = 1;
+            let score = 0;
+            let lives = MAX_LIVES;
+
+            let paddle = {x: canvas.width / 2 - PADDLE_BASE_W / 2, y: PADDLE_Y, w: PADDLE_BASE_W, h: PADDLE_H, speed: 7.5};
+            let wideTimer = 0;
+            let pierceTimer = 0;
+            let transitionTimer = 0;
+
+            let balls = new Array();
+            let bricks = new Array();
+            let items = new Array();
+            let particles = new Array();
+            let bgStars = Array.from({length: 28}, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                r: Math.random() * 2 + 1,
+                s: Math.random() * 0.4 + 0.1
+            }));
+
+            const BRICK_TYPES = {
+                1: {hp: 1, score: 100, color: '#4fc3f7', border: '#0288d1', icon: '🐟'},
+                2: {hp: 2, score: 200, color: '#ef5350', border: '#b71c1c', icon: '🦐'},
+                3: {hp: 3, score: 300, color: '#b0bec5', border: '#546e7a', icon: '🥫'},
+                4: {hp: 1, score: 500, color: '#ffd54f', border: '#ff8f00', icon: '✨'}
+            };
+
+            function buildStageBricks(stage) {
+                const list = new Array();
+                const cols = 7;
+                const rows = Math.min(4 + Math.floor((stage + 1) / 2), 8);
+                const padX = 16;
+                const gap = 6;
+                const brickW = (canvas.width - padX * 2 - gap * (cols - 1)) / cols;
+                const brickH = 26;
+                const offsetTop = 64;
+
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (stage === 2 && (r + c) % 2 === 1 && r === rows - 1) continue;
+                        if (stage === 3 && (c === 0 || c === cols - 1) && r % 2 === 1) continue;
+                        if (stage === 4 && c === 3 && r % 2 === 0) continue;
+                        if (stage === 5 && Math.abs(c - 3) + r < 2) continue;
+                        if (stage === 6 && (r % 2 === 1 && c % 3 === 1)) continue;
+                        if (stage === 7 && (c === 1 || c === 5) && r > 1 && r < rows - 1) continue;
+                        if (stage === 8 && (r + c) % 4 === 0 && r > 0) continue;
+                        if (stage === 9 && c === 3 && r > 0 && r < rows - 1) continue;
+
+                        let type = 1;
+                        const rand = Math.random();
+                        if ((r === 1 && c === 3) || (stage >= 4 && r === 2 && (c === 1 || c === 5)) || (stage >= 8 && r === 0 && c === 3)) {
+                            type = 4;
+                        } else {
+                            const canRatio = Math.min(0.42, (stage - 1) * 0.045);
+                            const redRatio = Math.min(0.45, 0.12 + (stage - 1) * 0.04);
+                            if (rand < canRatio && stage >= 2) type = 3;
+                            else if (rand < canRatio + redRatio) type = 2;
+                        }
+
+                        const spec = BRICK_TYPES[type];
+                        list.push({
+                            x: padX + c * (brickW + gap),
+                            y: offsetTop + r * (brickH + gap),
+                            w: brickW, h: brickH, type, hp: spec.hp, maxHp: spec.hp
+                        });
+                    }
+                }
+                return list;
+            }
+
+            function createBall(x, y, angleRad) {
+                return {x, y, r: 7.5, vx: Math.cos(angleRad) * BALL_SPEED, vy: Math.sin(angleRad) * BALL_SPEED};
+            }
+
+            function resetBallOnPaddle() {
+                wideTimer = 0;
+                pierceTimer = 0;
+                paddle.w = PADDLE_BASE_W;
+                paddle.x = canvas.width / 2 - paddle.w / 2;
+                balls = new Array(createBall(paddle.x + paddle.w / 2, paddle.y - 10, -Math.PI / 3));
+                items = new Array();
+                gameState = 'READY';
+            }
+
+            function startStage(stageNum) {
+                currentStage = stageNum;
+                bricks = buildStageBricks(currentStage);
+                resetBallOnPaddle();
+            }
+
+            function startNewGame() {
+                initAudio();
+                const selVal = document.getElementById('stageSelect').value;
+                const selected = maxUnlockedStage > 1 && selVal ? parseInt(selVal, 10) : 1;
+                score = 0;
+                lives = MAX_LIVES;
+                particles = new Array();
+                document.getElementById('startScreen').classList.add('hidden');
+                document.getElementById('resultScreen').classList.add('hidden');
+                startStage(selected);
+            }
+
+            function launchBall() {
+                if (gameState === 'READY' && balls.length > 0) {
+                    initAudio();
+                    const spread = (Math.random() - 0.5) * 0.5;
+                    const angle = -Math.PI / 2 + spread;
+                    const firstBall = balls.at(0);
+                    firstBall.vx = Math.cos(angle) * BALL_SPEED;
+                    firstBall.vy = Math.sin(angle) * BALL_SPEED;
+                    gameState = 'PLAYING';
+                    SFX.paddle();
+                }
+            }
+
+            function spawnItem(x, y, forceDrop) {
+                const rate = forceDrop ? GOLD_ITEM_DROP_RATE : NORMAL_ITEM_DROP_RATE;
+                if (Math.random() > rate) return;
+                const types = new Array('multi', 'wide', 'pierce');
+                const kind = types.at(Math.floor(Math.random() * types.length));
+                items.push({x, y, r: 13, vy: 2.7, kind});
+            }
+            function applyItem(kind) {
+                SFX.item();
+                if (kind === 'multi') {
+                    const base = balls.at(0) || {x: paddle.x + paddle.w / 2, y: paddle.y - 12};
+                    const angles = new Array(-Math.PI * 0.65, -Math.PI * 0.5, -Math.PI * 0.35);
+                    const newBalls = angles.map(ang => createBall(base.x, base.y, ang));
+                    balls = balls.concat(newBalls).slice(0, 6);
+                    spawnFloatingParticles(paddle.x + paddle.w / 2, paddle.y, '#4fc3f7', 12);
+                } else if (kind === 'wide') {
+                    wideTimer = 600;
+                    const center = paddle.x + paddle.w / 2;
+                    paddle.w = PADDLE_WIDE_W;
+                    paddle.x = Math.max(0, Math.min(canvas.width - paddle.w, center - paddle.w / 2));
+                    spawnFloatingParticles(paddle.x + paddle.w / 2, paddle.y, '#81c784', 12);
+                } else if (kind === 'pierce') {
+                    pierceTimer = 420;
+                    spawnFloatingParticles(paddle.x + paddle.w / 2, paddle.y, '#ba68c8', 14);
+                }
+            }
+
+            function spawnFloatingParticles(x, y, color, count = 8) {
+                for (let i = 0; i < count; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = Math.random() * 3 + 1;
+                    particles.push({x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 24 + Math.random() * 12, color});
+                }
+            }
+
+            let keys = {left: false, right: false};
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+                if (e.key === ' ' || e.key === 'ArrowUp') {
+                    if (gameState === 'READY') launchBall();
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+                if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+            });
+
+            function movePaddleToClientX(clientX) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const canvasX = (clientX - rect.left) * scaleX;
+                paddle.x = Math.max(0, Math.min(canvas.width - paddle.w, canvasX - paddle.w / 2));
+                if (gameState === 'READY' && balls.length > 0) {
+                    balls.at(0).x = paddle.x + paddle.w / 2;
+                }
+            }
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (gameState === 'READY' || gameState === 'PLAYING') movePaddleToClientX(e.clientX);
+            });
+
+            canvas.addEventListener('mousedown', () => {
+                if (gameState === 'READY') launchBall();
+            });
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0) {
+                    movePaddleToClientX(e.touches.item(0).clientX);
+                    if (gameState === 'READY') launchBall();
+                }
+            }, {passive: true});
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0 && (gameState === 'READY' || gameState === 'PLAYING')) {
+                    movePaddleToClientX(e.touches.item(0).clientX);
+                }
+            }, {passive: true});
+
+            function addScore(pts) {
+                score += pts;
+                if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem(STORAGE_KEY_HIGH, String(highScore));
+                }
+            }
+
+            function unlockStage(stageNum) {
+                if (stageNum > maxUnlockedStage && stageNum <= 10) {
+                    maxUnlockedStage = stageNum;
+                    localStorage.setItem(STORAGE_KEY_MAX_STAGE, String(maxUnlockedStage));
+                    refreshStageSelect();
+                }
+            }
+
+            function showEndScreen(isAllClear) {
+                const t = I18N[lang];
+                gameState = isAllClear ? 'ALLCLEAR' : 'GAMEOVER';
+                document.getElementById('resultIcon').textContent = isAllClear ? '👑🐈‍⬛🐟' : '😿';
+                document.getElementById('resultTitle').textContent = isAllClear ? t.allClear : t.gameOver;
+                document.getElementById('resultSub').textContent = isAllClear ? t.allClearSub : t.gameOverSub;
+                document.getElementById('finalScore').textContent = score;
+                document.getElementById('finalHighScore').textContent = highScore;
+                document.getElementById('resultScreen').classList.remove('hidden');
+            }
+
+            function update() {
+                bgStars.forEach(st => {
+                    st.y += st.s;
+                    if (st.y > canvas.height) {st.y = 0; st.x = Math.random() * canvas.width;}
+                });
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles.at(i);
+                    p.x += p.vx; p.y += p.vy; p.life--;
+                    if (p.life <= 0) particles.splice(i, 1);
+                }
+
+                if (gameState === 'STAGE_TRANSITION') {
+                    transitionTimer--;
+                    if (transitionTimer <= 0) {
+                        if (currentStage >= 10) {
+                            showEndScreen(true);
+                        } else {
+                            const nextStage = currentStage + 1;
+                            unlockStage(nextStage);
+                            lives = MAX_LIVES;
+                            startStage(nextStage);
+                        }
+                    }
+                    return;
+                }
+
+                if (gameState !== 'READY' && gameState !== 'PLAYING') return;
+
+                if (keys.left) paddle.x = Math.max(0, paddle.x - paddle.speed);
+                if (keys.right) paddle.x = Math.min(canvas.width - paddle.w, paddle.x + paddle.speed);
+
+                if (wideTimer > 0) {
+                    wideTimer--;
+                    if (wideTimer === 0) {
+                        const center = paddle.x + paddle.w / 2;
+                        paddle.w = PADDLE_BASE_W;
+                        paddle.x = Math.max(0, Math.min(canvas.width - paddle.w, center - paddle.w / 2));
+                    }
+                }
+                if (pierceTimer > 0) pierceTimer--;
+
+                if (gameState === 'READY') {
+                    if (balls.length > 0) {
+                        balls.at(0).x = paddle.x + paddle.w / 2;
+                        balls.at(0).y = paddle.y - 10;
+                    }
+                    return;
+                }
+
+                for (let i = balls.length - 1; i >= 0; i--) {
+                    const b = balls.at(i);
+                    b.x += b.vx;
+                    b.y += b.vy;
+
+                    if (b.x - b.r < 0) {b.x = b.r; b.vx = Math.abs(b.vx); SFX.wall();}
+                    else if (b.x + b.r > canvas.width) {b.x = canvas.width - b.r; b.vx = -Math.abs(b.vx); SFX.wall();}
+
+                    if (b.y - b.r < 44) {b.y = 44 + b.r; b.vy = Math.abs(b.vy); SFX.wall();}
+
+                    if (
+                        b.vy > 0 && b.y + b.r >= paddle.y && b.y - b.r <= paddle.y + paddle.h &&
+                        b.x >= paddle.x - b.r && b.x <= paddle.x + paddle.w + b.r
+                    ) {
+                        const hitOffset = (b.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+                        const clampedOffset = Math.max(-0.9, Math.min(0.9, hitOffset));
+                        const bounceAngle = -Math.PI / 2 + clampedOffset * (Math.PI / 3);
+                        b.vx = Math.cos(bounceAngle) * BALL_SPEED;
+                        b.vy = Math.sin(bounceAngle) * BALL_SPEED;
+                        b.y = paddle.y - b.r;
+                        SFX.paddle();
+                    }
+
+                    for (let j = bricks.length - 1; j >= 0; j--) {
+                        const br = bricks.at(j);
+                        if (b.x + b.r > br.x && b.x - b.r < br.x + br.w && b.y + b.r > br.y && b.y - b.r < br.y + br.h) {
+                            if (pierceTimer <= 0) {
+                                const overlapLeft = (b.x + b.r) - br.x;
+                                const overlapRight = (br.x + br.w) - (b.x - b.r);
+                                const overlapTop = (b.y + b.r) - br.y;
+                                const overlapBottom = (br.y + br.h) - (b.y - b.r);
+                                const minOverlap = Math.min(overlapLeft, overlapRight, overlapTop, overlapBottom);
+                                if (minOverlap === overlapLeft || minOverlap === overlapRight) b.vx = -b.vx;
+                                else b.vy = -b.vy;
+                            }
+
+                            br.hp -= (pierceTimer > 0 ? 3 : 1);
+                            const spec = BRICK_TYPES[br.type];
+
+                            if (br.hp <= 0) {
+                                addScore(spec.score);
+                                spawnFloatingParticles(br.x + br.w / 2, br.y + br.h / 2, spec.color, 10);
+                                spawnItem(br.x + br.w / 2, br.y + br.h / 2, br.type === 4);
+                                if (br.type === 4) SFX.goldBreak();
+                                else SFX.break();
+                                bricks.splice(j, 1);
+                            } else {
+                                SFX.hit();
+                                spawnFloatingParticles(b.x, b.y, '#ffffff', 4);
+                            }
+                            if (pierceTimer <= 0) break;
+                        }
+                    }
+
+                    if (b.y - b.r > canvas.height) balls.splice(i, 1);
+                }
+
+                for (let i = items.length - 1; i >= 0; i--) {
+                    const it = items.at(i);
+                    it.y += it.vy;
+                    if (
+                        it.y + it.r >= paddle.y && it.y - it.r <= paddle.y + paddle.h &&
+                        it.x + it.r >= paddle.x && it.x - it.r <= paddle.x + paddle.w
+                    ) {
+                        applyItem(it.kind);
+                        items.splice(i, 1);
+                        continue;
+                    }
+                    if (it.y - it.r > canvas.height) items.splice(i, 1);
+                }
+
+                if (bricks.length === 0) {
+                    SFX.stageClear();
+                    gameState = 'STAGE_TRANSITION';
+                    transitionTimer = 95;
+                    return;
+                }
+
+                if (balls.length === 0) {
+                    lives--;
+                    if (lives <= 0) {
+                        SFX.gameOver();
+                        showEndScreen(false);
+                    } else {
+                        SFX.loseLife();
+                        resetBallOnPaddle();
+                    }
+                }
+            }
+
+            function draw() {
+                const theme = STAGE_THEMES.at((currentStage - 1) % STAGE_THEMES.length);
+                const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                grad.addColorStop(0, theme.top);
+                grad.addColorStop(1, theme.bottom);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = theme.accent;
+                bgStars.forEach(st => {
+                    ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+                });
+
+                if (currentStage === 9) {
+                    const rainbow = new Array('rgba(255,0,0,0.12)', 'rgba(255,165,0,0.12)', 'rgba(255,255,0,0.12)', 'rgba(0,255,0,0.12)', 'rgba(0,191,255,0.12)');
+                    rainbow.forEach((col, idx) => {
+                        ctx.strokeStyle = col; ctx.lineWidth = 14;
+                        ctx.beginPath(); ctx.arc(canvas.width / 2, canvas.height, 260 - idx * 14, Math.PI, 0); ctx.stroke();
+                    });
+                }
+
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+                ctx.fillRect(0, 0, canvas.width, 44);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(`STAGE ${currentStage}/10`, 12, 27);
+
+                let hearts = '';
+                for (let i = 0; i < MAX_LIVES; i++) hearts += i < lives ? '❤️' : '🖤';
+                ctx.fillText(hearts, 108, 27);
+
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#ffd54f';
+                ctx.fillText(`SCORE: ${score}`, 345, 27);
+
+                bricks.forEach(br => {
+                    const spec = BRICK_TYPES[br.type];
+                    ctx.fillStyle = spec.color;
+                    ctx.strokeStyle = spec.border;
+                    ctx.lineWidth = 2;
+                    roundRect(ctx, br.x, br.y, br.w, br.h, 6, true, true);
+
+                    // ダメージを受けたら暗くしてヒビを描画
+                    if (br.hp < br.maxHp) {
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                        roundRect(ctx, br.x, br.y, br.w, br.h, 6, true, false);
+
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.moveTo(br.x + br.w * 0.25, br.y);
+                        ctx.lineTo(br.x + br.w * 0.45, br.y + br.h * 0.5);
+                        ctx.lineTo(br.x + br.w * 0.35, br.y + br.h);
+                        if (br.maxHp - br.hp >= 2) {
+                            ctx.moveTo(br.x + br.w * 0.75, br.y);
+                            ctx.lineTo(br.x + br.w * 0.6, br.y + br.h * 0.6);
+                            ctx.lineTo(br.x + br.w * 0.7, br.y + br.h);
+                        }
+                        ctx.stroke();
+                    }
+
+                    // 絵文字のみを中央に表示（数字なし）
+                    ctx.font = '15px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#fff';
+                    ctx.fillText(spec.icon, br.x + br.w / 2, br.y + br.h / 2 + 1);
+                });
+                ctx.textBaseline = 'alphabetic';
+
+
+                items.forEach(it => {
+                    ctx.beginPath();
+                    ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+                    ctx.fillStyle = it.kind === 'multi' ? '#0288d1' : it.kind === 'wide' ? '#388e3c' : '#8e24aa';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#fff';
+                    ctx.stroke();
+                    ctx.font = '14px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    const symbol = it.kind === 'multi' ? '×3' : it.kind === 'wide' ? '↔' : '🌿';
+                    ctx.fillStyle = '#fff';
+                    ctx.fillText(symbol, it.x, it.y + 1);
+                });
+                ctx.textBaseline = 'alphabetic';
+
+                drawKuroCatPaddle(paddle.x, paddle.y, paddle.w, paddle.h);
+
+                balls.forEach(b => {
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                    ctx.fillStyle = pierceTimer > 0 ? '#e040fb' : '#ff5252';
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#fff';
+                    ctx.stroke();
+                    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.arc(b.x - 2, b.y - 2, b.r * 0.55, 0.2, 2.2);
+                    ctx.stroke();
+                });
+
+                particles.forEach(p => {
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = Math.max(0, p.life / 30);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.globalAlpha = 1.0;
+
+                if (gameState === 'READY') {
+                    const t = I18N[lang];
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+                    roundRect(ctx, 60, 390, canvas.width - 120, 64, 12, true, false);
+                    ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+                    ctx.fillText(`STAGE ${currentStage}`, canvas.width / 2, 416);
+                    ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif';
+                    ctx.fillText(t.tapToLaunch, canvas.width / 2, 439);
+                }
+
+
+                if (gameState === 'STAGE_TRANSITION') {
+                    const t = I18N[lang];
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+                    roundRect(ctx, 50, 260, canvas.width - 100, 100, 16, true, false);
+                    ctx.fillStyle = '#ffd54f';
+                    ctx.font = 'bold 26px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(t.stageClear, canvas.width / 2, 305);
+                    if (currentStage < 10) {
+                        ctx.fillStyle = '#81c784';
+                        ctx.font = 'bold 16px sans-serif';
+                        ctx.fillText(`❤️ ${t.lifeRecovered}`, canvas.width / 2, 338);
+                    }
+                }
+            }
+
+            function drawKuroCatPaddle(x, y, w, h) {
+                ctx.fillStyle = wideTimer > 0 ? '#2e7d32' : '#212121';
+                ctx.strokeStyle = pierceTimer > 0 ? '#e040fb' : '#ffd54f';
+                ctx.lineWidth = 2.5;
+                roundRect(ctx, x, y, w, h, 8, true, true);
+
+                const cx = x + w / 2;
+                const cy = y + 2;
+                ctx.fillStyle = '#181818';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(cx - 10, cy - 4);
+                ctx.lineTo(cx - 7, cy - 16);
+                ctx.lineTo(cx - 1, cy - 8);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(cx + 10, cy - 4);
+                ctx.lineTo(cx + 7, cy - 16);
+                ctx.lineTo(cx + 1, cy - 8);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffd54f';
+                ctx.beginPath();
+                ctx.arc(cx - 4, cy - 1, 2.2, 0, Math.PI * 2);
+                ctx.arc(cx + 4, cy - 1, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            function roundRect(ctx, x, y, width, height, radius, fill, stroke) {
+                ctx.beginPath();
+                ctx.moveTo(x + radius, y);
+                ctx.lineTo(x + width - radius, y);
+                ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+                ctx.lineTo(x + width, y + height - radius);
+                ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+                ctx.lineTo(x + radius, y + height);
+                ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+                ctx.lineTo(x, y + radius);
+                ctx.quadraticCurveTo(x, y, x + radius, y);
+                ctx.closePath();
+                if (fill) ctx.fill();
+                if (stroke) ctx.stroke();
+            }
+            function loop() {
+                update();
+                draw();
+                requestAnimationFrame(loop);
+            }
+
+            function refreshStageSelect() {
+                const box = document.getElementById('stageSelectBox');
+                const sel = document.getElementById('stageSelect');
+                if (maxUnlockedStage <= 1) {
+                    box.classList.add('hidden');
+                    return;
+                }
+                box.classList.remove('hidden');
+                const prev = sel.value;
+                sel.innerHTML = '';
+                for (let i = 1; i <= maxUnlockedStage; i++) {
+                    const opt = document.createElement('option');
+                    opt.value = String(i);
+                    opt.textContent = `STAGE ${i}`;
+                    sel.appendChild(opt);
+                }
+                if (prev && parseInt(prev, 10) <= maxUnlockedStage) sel.value = prev;
+            }
+
+
+            function applyLanguage() {
+                const t = I18N[lang];
+                document.getElementById('titleText').textContent = t.title;
+                document.getElementById('descText').textContent = t.desc;
+                document.getElementById('stageLabel').textContent = t.stageLabel;
+                document.getElementById('startBtn').textContent = t.play;
+                document.getElementById('retryBtn').textContent = t.retry;
+                document.getElementById('scoreLabel').textContent = t.score;
+                document.getElementById('highScoreLabel').textContent = t.highScore;
+                document.getElementById('legendBox').innerHTML = t.legend.map(txt => `<span>${txt}</span>`).join('');
+                refreshStageSelect();
+            }
+
+            document.getElementById('startBtn').addEventListener('click', startNewGame);
+            document.getElementById('retryBtn').addEventListener('click', () => {
+                document.getElementById('resultScreen').classList.add('hidden');
+                document.getElementById('startScreen').classList.remove('hidden');
+            });
+            document.getElementById('langBtn').addEventListener('click', () => {
+                lang = lang === 'ja' ? 'en' : 'ja';
+                applyLanguage();
+            });
+            document.getElementById('muteBtn').addEventListener('click', () => {
+                isMuted = !isMuted;
+                document.getElementById('muteBtn').textContent = isMuted ? '🔇' : '🔊';
+            });
+
+            applyLanguage();
+            loop();
+        })();
+    </script>
+</body>
+
+</html>
