@@ -208,7 +208,7 @@
                 <span>🐟 小魚(1回)</span>
                 <span>🦐 赤エビ(2回)</span>
                 <span>🥫 猫缶(3回)</span>
-                <span>✨ 黄金魚(アイテム確定)</span>
+                <span>🐳 クジラ(アイテム確定)</span>
             </div>
         </div>
 
@@ -250,7 +250,7 @@
                     tapToLaunch: 'タップ / クリック / Space で発射！',
                     score: 'スコア',
                     highScore: 'ハイスコア',
-                    legend: new Array('🐟 小魚(1回)', '🦐 赤エビ(2回)', '🥫 猫缶(3回)', '✨ 黄金魚(アイテム確定)'),
+                    legend: new Array('🐟 小魚(1回)', '🦐 赤エビ(2回)', '🥫 猫缶(3回)', '🐳 クジラ(アイテム確定)'),
                     stageNames: new Array(
                         '1. 昼下がりのキッチン', '2. 夕暮れの縁側', '3. 星降る夜空',
                         '4. ふわふわ宇宙散歩', '5. オーロラの夜空', '6. お菓子の国',
@@ -272,7 +272,7 @@
                     tapToLaunch: 'Tap / Click / Space to Launch!',
                     score: 'SCORE',
                     highScore: 'HIGH SCORE',
-                    legend: new Array('🐟 Small Fish (1)', '🦐 Red Shrimp (2)', '🥫 Cat Can (3)', '✨ Gold Fish (Item 100%)'),
+                    legend: new Array('🐟 Small Fish (1)', '🦐 Red Shrimp (2)', '🥫 Cat Can (3)', '🐳 Gold Fish (Item 100%)'),
                     stageNames: new Array(
                         '1. Sunny Kitchen', '2. Sunset Porch', '3. Starry Night',
                         '4. Space Walk', '5. Aurora Sky', '6. Candy Land',
@@ -284,16 +284,16 @@
             let lang = (navigator.language || '').startsWith('ja') ? 'ja' : 'en';
 
             const STAGE_THEMES = new Array(
-                {top: '#4facfe', bottom: '#00f2fe', accent: 'rgba(255,255,255,0.2)'},
-                {top: '#fa709a', bottom: '#fee140', accent: 'rgba(255,255,255,0.2)'},
-                {top: '#141e30', bottom: '#243b55', accent: 'rgba(255,255,200,0.3)'},
-                {top: '#0f0c29', bottom: '#302b63', accent: 'rgba(180,160,255,0.3)'},
-                {top: '#11998e', bottom: '#1c2841', accent: 'rgba(100,255,218,0.25)'},
-                {top: '#ff9a9e', bottom: '#fecfef', accent: 'rgba(255,255,255,0.35)'},
-                {top: '#005c97', bottom: '#001529', accent: 'rgba(100,220,255,0.2)'},
-                {top: '#b78628', bottom: '#3e2723', accent: 'rgba(255,223,100,0.3)'},
-                {top: '#8e2de2', bottom: '#4a00e0', accent: 'rgba(255,200,255,0.25)'},
-                {top: '#000000', bottom: '#1b1464', accent: 'rgba(255,255,255,0.4)'}
+                { top: '#4facfe', bottom: '#00f2fe', accent: 'rgba(255,255,255,0.2)' },
+                { top: '#fa709a', bottom: '#fee140', accent: 'rgba(255,255,255,0.2)' },
+                { top: '#141e30', bottom: '#243b55', accent: 'rgba(255,255,200,0.3)' },
+                { top: '#0f0c29', bottom: '#302b63', accent: 'rgba(180,160,255,0.3)' },
+                { top: '#11998e', bottom: '#1c2841', accent: 'rgba(100,255,218,0.25)' },
+                { top: '#ff9a9e', bottom: '#fecfef', accent: 'rgba(255,255,255,0.35)' },
+                { top: '#005c97', bottom: '#001529', accent: 'rgba(100,220,255,0.2)' },
+                { top: '#b78628', bottom: '#3e2723', accent: 'rgba(255,223,100,0.3)' },
+                { top: '#8e2de2', bottom: '#4a00e0', accent: 'rgba(255,200,255,0.25)' },
+                { top: '#000000', bottom: '#1b1464', accent: 'rgba(255,255,255,0.4)' }
             );
 
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -370,7 +370,7 @@
             let score = 0;
             let lives = MAX_LIVES;
 
-            let paddle = {x: canvas.width / 2 - PADDLE_BASE_W / 2, y: PADDLE_Y, w: PADDLE_BASE_W, h: PADDLE_H, speed: 7.5};
+            let paddle = { x: canvas.width / 2 - PADDLE_BASE_W / 2, y: PADDLE_Y, w: PADDLE_BASE_W, h: PADDLE_H, speed: 7.5 };
             let wideTimer = 0;
             let pierceTimer = 0;
             let transitionTimer = 0;
@@ -379,7 +379,7 @@
             let bricks = new Array();
             let items = new Array();
             let particles = new Array();
-            let bgStars = Array.from({length: 28}, () => ({
+            let bgStars = Array.from({ length: 28 }, () => ({
                 x: Math.random() * canvas.width,
                 y: Math.random() * canvas.height,
                 r: Math.random() * 2 + 1,
@@ -387,10 +387,10 @@
             }));
 
             const BRICK_TYPES = {
-                1: {hp: 1, score: 100, color: '#4fc3f7', border: '#0288d1', icon: '🐟'},
-                2: {hp: 2, score: 200, color: '#ef5350', border: '#b71c1c', icon: '🦐'},
-                3: {hp: 3, score: 300, color: '#b0bec5', border: '#546e7a', icon: '🥫'},
-                4: {hp: 1, score: 500, color: '#ffd54f', border: '#ff8f00', icon: '✨'}
+                1: { hp: 1, score: 100, color: '#4fc3f7', border: '#0288d1', icon: '🐟' },
+                2: { hp: 2, score: 200, color: '#ef5350', border: '#b71c1c', icon: '🦐' },
+                3: { hp: 3, score: 300, color: '#b0bec5', border: '#546e7a', icon: '🥫' },
+                4: { hp: 1, score: 500, color: '#ffd54f', border: '#ff8f00', icon: '🐳' }
             };
 
             function buildStageBricks(stage) {
@@ -437,7 +437,7 @@
             }
 
             function createBall(x, y, angleRad) {
-                return {x, y, r: 7.5, vx: Math.cos(angleRad) * BALL_SPEED, vy: Math.sin(angleRad) * BALL_SPEED};
+                return { x, y, r: 7.5, vx: Math.cos(angleRad) * BALL_SPEED, vy: Math.sin(angleRad) * BALL_SPEED };
             }
 
             function resetBallOnPaddle() {
@@ -486,12 +486,12 @@
                 if (Math.random() > rate) return;
                 const types = new Array('multi', 'wide', 'pierce');
                 const kind = types.at(Math.floor(Math.random() * types.length));
-                items.push({x, y, r: 13, vy: 2.7, kind});
+                items.push({ x, y, r: 13, vy: 2.7, kind });
             }
             function applyItem(kind) {
                 SFX.item();
                 if (kind === 'multi') {
-                    const base = balls.at(0) || {x: paddle.x + paddle.w / 2, y: paddle.y - 12};
+                    const base = balls.at(0) || { x: paddle.x + paddle.w / 2, y: paddle.y - 12 };
                     const angles = new Array(-Math.PI * 0.65, -Math.PI * 0.5, -Math.PI * 0.35);
                     const newBalls = angles.map(ang => createBall(base.x, base.y, ang));
                     balls = balls.concat(newBalls).slice(0, 6);
@@ -512,11 +512,11 @@
                 for (let i = 0; i < count; i++) {
                     const ang = Math.random() * Math.PI * 2;
                     const spd = Math.random() * 3 + 1;
-                    particles.push({x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 24 + Math.random() * 12, color});
+                    particles.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 24 + Math.random() * 12, color });
                 }
             }
 
-            let keys = {left: false, right: false};
+            let keys = { left: false, right: false };
 
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
@@ -554,13 +554,13 @@
                     movePaddleToClientX(e.touches.item(0).clientX);
                     if (gameState === 'READY') launchBall();
                 }
-            }, {passive: true});
+            }, { passive: true });
 
             canvas.addEventListener('touchmove', (e) => {
                 if (e.touches.length > 0 && (gameState === 'READY' || gameState === 'PLAYING')) {
                     movePaddleToClientX(e.touches.item(0).clientX);
                 }
-            }, {passive: true});
+            }, { passive: true });
 
             function addScore(pts) {
                 score += pts;
@@ -592,7 +592,7 @@
             function update() {
                 bgStars.forEach(st => {
                     st.y += st.s;
-                    if (st.y > canvas.height) {st.y = 0; st.x = Math.random() * canvas.width;}
+                    if (st.y > canvas.height) { st.y = 0; st.x = Math.random() * canvas.width; }
                 });
 
                 for (let i = particles.length - 1; i >= 0; i--) {
@@ -644,10 +644,10 @@
                     b.x += b.vx;
                     b.y += b.vy;
 
-                    if (b.x - b.r < 0) {b.x = b.r; b.vx = Math.abs(b.vx); SFX.wall();}
-                    else if (b.x + b.r > canvas.width) {b.x = canvas.width - b.r; b.vx = -Math.abs(b.vx); SFX.wall();}
+                    if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx); SFX.wall(); }
+                    else if (b.x + b.r > canvas.width) { b.x = canvas.width - b.r; b.vx = -Math.abs(b.vx); SFX.wall(); }
 
-                    if (b.y - b.r < 44) {b.y = 44 + b.r; b.vy = Math.abs(b.vy); SFX.wall();}
+                    if (b.y - b.r < 44) { b.y = 44 + b.r; b.vy = Math.abs(b.vy); SFX.wall(); }
 
                     if (
                         b.vy > 0 && b.y + b.r >= paddle.y && b.y - b.r <= paddle.y + paddle.h &&
