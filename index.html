@@ -19,37 +19,53 @@
             color: #fff;
             font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
             display: flex;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            overflow: hidden;
-            touch-action: none;
+            min-height: 100dvh;
+            padding: 4px;
+            overflow-y: auto;
+            touch-action: manipulation;
+        }
+
+        #game-layout {
+            width: min(100%, 480px, calc(75vh - 75px));
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin: auto 0;
+        }
+
+        @supports (height: 100dvh) {
+            #game-layout {
+                width: min(100%, 480px, calc(75dvh - 75px));
+            }
+        }
+
+        #top-controls {
+            width: 100%;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 8px;
         }
 
         #game-wrapper {
             position: relative;
             width: 100%;
-            max-width: 480px;
             aspect-ratio: 3 / 4;
             box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
             border-radius: 12px;
             overflow: hidden;
             background: #1e2436;
+            touch-action: none;
         }
 
         canvas {
             display: block;
             width: 100%;
             height: 100%;
-        }
-
-        #top-controls {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            display: flex;
-            gap: 8px;
-            z-index: 20;
         }
 
         .ctrl-btn {
@@ -61,6 +77,16 @@
             font-size: 13px;
             font-weight: bold;
             cursor: pointer;
+        }
+
+        #instructionBar {
+            width: 100%;
+            margin: 0;
+            padding: 4px 6px;
+            color: #cbd5e1;
+            font-size: clamp(10px, 2.8vw, 13px);
+            line-height: 1.3;
+            text-align: center;
         }
 
         .overlay {
@@ -98,33 +124,6 @@
             color: #e0e6f0;
             margin-bottom: 18px;
             max-width: 360px;
-        }
-
-        .stage-select-box {
-            margin-bottom: 18px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            background: rgba(255, 255, 255, 0.1);
-            padding: 8px 16px;
-            border-radius: 24px;
-        }
-
-        .stage-select-box label {
-            font-size: 14px;
-            font-weight: bold;
-            color: #ffd54f;
-        }
-
-        select {
-            background: #22283c;
-            color: #fff;
-            border: 1.5px solid #ffd54f;
-            border-radius: 12px;
-            padding: 5px 10px;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
         }
 
         .play-btn {
@@ -184,70 +183,74 @@
 
 <body>
 
-    <div id="game-wrapper">
-        <canvas id="gameCanvas" width="480" height="640"></canvas>
-
+    <main id="game-layout">
         <div id="top-controls">
-            <button id="langBtn" class="ctrl-btn">JP / EN</button>
-            <button id="muteBtn" class="ctrl-btn">🔊</button>
+            <button id="langBtn" class="ctrl-btn" type="button">JP / EN</button>
+            <button id="muteBtn" class="ctrl-btn" type="button" aria-pressed="false">🔊</button>
         </div>
 
-        <div id="startScreen" class="overlay">
-            <div class="cat-icon">🐈‍⬛🐟</div>
-            <h1 id="titleText">黒ネコのお魚ブロック崩し</h1>
-            <p id="descText" class="desc">左右移動で毛糸玉を打ち返し、全10ステージのお魚ブロックをすべて集めよう！</p>
+        <div id="game-wrapper">
+            <canvas id="gameCanvas" width="480" height="640"></canvas>
 
-            <div id="stageSelectBox" class="stage-select-box hidden">
-                <label id="stageLabel" for="stageSelect">開始ステージ:</label>
-                <select id="stageSelect"></select>
-            </div>
+            <div id="startScreen" class="overlay">
+                <div class="cat-icon">🐈‍⬛🐟</div>
+                <h1 id="titleText">黒ネコのお魚ブロック崩し</h1>
+                <p id="descText" class="desc">左右移動で毛糸玉を打ち返し、全10ステージのお魚ブロックをすべて集めよう！</p>
 
-            <button id="startBtn" class="play-btn">PLAY</button>
+                <button id="startBtn" class="play-btn">PLAY</button>
 
-            <div class="legend" id="legendBox">
-                <span>🐟 小魚(1回)</span>
-                <span>🦐 赤エビ(2回)</span>
-                <span>🥫 猫缶(3回)</span>
-                <span>🐳 クジラ(アイテム確定)</span>
-            </div>
-        </div>
-
-        <div id="resultScreen" class="overlay hidden">
-            <div id="resultIcon" class="cat-icon">🎉</div>
-            <h1 id="resultTitle">GAME OVER</h1>
-            <p id="resultSub" class="desc"></p>
-            <div class="score-board">
-                <div class="score-row">
-                    <span id="scoreLabel">スコア</span>
-                    <span id="finalScore" class="score-val">0</span>
-                </div>
-                <div class="score-row">
-                    <span id="highScoreLabel">ハイスコア</span>
-                    <span id="finalHighScore" class="score-val">0</span>
+                <div class="legend" id="legendBox">
+                    <span>🐟 小魚(1回)</span>
+                    <span>🦐 赤エビ(2回)</span>
+                    <span>🥫 猫缶(3回)</span>
+                    <span>🐳 クジラ(アイテム確定)</span>
                 </div>
             </div>
-            <button id="retryBtn" class="play-btn">もう一度遊ぶ</button>
+
+            <div id="resultScreen" class="overlay hidden">
+                <div id="resultIcon" class="cat-icon">🎉</div>
+                <h1 id="resultTitle">GAME OVER</h1>
+                <p id="resultSub" class="desc"></p>
+                <div class="score-board">
+                    <div class="score-row">
+                        <span id="scoreLabel">スコア</span>
+                        <span id="finalScore" class="score-val">0</span>
+                    </div>
+                    <div class="score-row">
+                        <span id="highScoreLabel">ハイスコア</span>
+                        <span id="finalHighScore" class="score-val">0</span>
+                    </div>
+                </div>
+                <button id="retryBtn" class="play-btn">もう一度遊ぶ</button>
+            </div>
         </div>
-    </div>
+
+        <p id="instructionBar"></p>
+    </main>
     <script>
         (() => {
             const canvas = document.getElementById('gameCanvas');
             const ctx = canvas.getContext('2d');
+            const langBtn = document.getElementById('langBtn');
+            const muteBtn = document.getElementById('muteBtn');
 
             const I18N = {
                 ja: {
                     title: '黒ネコのお魚ブロック崩し',
                     desc: '左右移動で毛糸玉を打ち返し、全10ステージのお魚ブロックをすべて集めよう！',
-                    stageLabel: '開始ステージ:',
+                    instruction: '移動: マウス / タッチ / ← →・A D キー　|　発射: タップ / クリック / Space',
+                    language: '言語を切り替え',
+                    mute: '音声をミュート',
+                    unmute: '音声をオン',
+                    stage: 'ステージ',
                     play: 'PLAY',
                     retry: 'もう一度遊ぶ',
                     gameOver: 'GAME OVER',
                     gameOverSub: '毛糸玉を落としてしまった…！',
                     allClear: '🎊 ALL CLEAR! 🎊',
                     allClearSub: '全10ステージのお魚をコンプリート！黒ネコは大満足です！',
-                    stageClear: 'STAGE CLEAR!',
+                    stageClear: 'ステージクリア！',
                     lifeRecovered: 'ライフ全回復！',
-                    tapToLaunch: 'タップ / クリック / Space で発射！',
                     score: 'スコア',
                     highScore: 'ハイスコア',
                     legend: new Array('🐟 小魚(1回)', '🦐 赤エビ(2回)', '🥫 猫缶(3回)', '🐳 クジラ(アイテム確定)'),
@@ -260,7 +263,11 @@
                 en: {
                     title: 'Kuro Cat Fish Breaker',
                     desc: 'Move Kuro Cat to bounce the yarn ball and clear all 10 stages of fish blocks!',
-                    stageLabel: 'Start Stage:',
+                    instruction: 'Move: Mouse / Touch / ← → / A D | Launch: Tap / Click / Space',
+                    language: 'Switch language',
+                    mute: 'Mute sound',
+                    unmute: 'Turn sound on',
+                    stage: 'STAGE',
                     play: 'PLAY',
                     retry: 'PLAY AGAIN',
                     gameOver: 'GAME OVER',
@@ -269,7 +276,6 @@
                     allClearSub: 'You cleared all 10 stages! Kuro Cat is super happy!',
                     stageClear: 'STAGE CLEAR!',
                     lifeRecovered: 'LIVES FULL RECOVERED!',
-                    tapToLaunch: 'Tap / Click / Space to Launch!',
                     score: 'SCORE',
                     highScore: 'HIGH SCORE',
                     legend: new Array('🐟 Small Fish (1)', '🦐 Red Shrimp (2)', '🥫 Cat Can (3)', '🐳 Whale (Item 100%)'),
@@ -350,10 +356,8 @@
             };
 
             const STORAGE_KEY_HIGH = 'kuro_cat_breaker_highscore';
-            const STORAGE_KEY_MAX_STAGE = 'kuro_cat_breaker_maxstage';
 
             let highScore = parseInt(localStorage.getItem(STORAGE_KEY_HIGH) || '0', 10);
-            let maxUnlockedStage = Math.min(10, Math.max(1, parseInt(localStorage.getItem(STORAGE_KEY_MAX_STAGE) || '1', 10)));
 
             const MAX_LIVES = 3;
             const BALL_SPEED = 5.4;
@@ -458,14 +462,12 @@
 
             function startNewGame() {
                 initAudio();
-                const selVal = document.getElementById('stageSelect').value;
-                const selected = maxUnlockedStage > 1 && selVal ? parseInt(selVal, 10) : 1;
                 score = 0;
                 lives = MAX_LIVES;
                 particles = new Array();
                 document.getElementById('startScreen').classList.add('hidden');
                 document.getElementById('resultScreen').classList.add('hidden');
-                startStage(selected);
+                startStage(1);
             }
 
             function launchBall() {
@@ -570,14 +572,6 @@
                 }
             }
 
-            function unlockStage(stageNum) {
-                if (stageNum > maxUnlockedStage && stageNum <= 10) {
-                    maxUnlockedStage = stageNum;
-                    localStorage.setItem(STORAGE_KEY_MAX_STAGE, String(maxUnlockedStage));
-                    refreshStageSelect();
-                }
-            }
-
             function showEndScreen(isAllClear) {
                 const t = I18N[lang];
                 gameState = isAllClear ? 'ALLCLEAR' : 'GAMEOVER';
@@ -608,7 +602,6 @@
                             showEndScreen(true);
                         } else {
                             const nextStage = currentStage + 1;
-                            unlockStage(nextStage);
                             lives = MAX_LIVES;
                             startStage(nextStage);
                         }
@@ -730,6 +723,7 @@
             }
 
             function draw() {
+                const t = I18N[lang];
                 const theme = STAGE_THEMES.at((currentStage - 1) % STAGE_THEMES.length);
                 const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
                 grad.addColorStop(0, theme.top);
@@ -756,15 +750,15 @@
                 ctx.fillStyle = '#fff';
                 ctx.font = 'bold 14px sans-serif';
                 ctx.textAlign = 'left';
-                ctx.fillText(`STAGE ${currentStage}/10`, 12, 27);
+                ctx.fillText(`${t.stage} ${currentStage}/10`, 12, 27);
 
                 let hearts = '';
                 for (let i = 0; i < MAX_LIVES; i++) hearts += i < lives ? '❤️' : '🖤';
-                ctx.fillText(hearts, 108, 27);
+                ctx.fillText(hearts, 136, 27);
 
                 ctx.textAlign = 'right';
                 ctx.fillStyle = '#ffd54f';
-                ctx.fillText(`SCORE: ${score}`, 345, 27);
+                ctx.fillText(`${t.score}: ${score}`, canvas.width - 12, 27);
 
                 bricks.forEach(br => {
                     const spec = BRICK_TYPES[br.type];
@@ -846,18 +840,14 @@
                 ctx.globalAlpha = 1.0;
 
                 if (gameState === 'READY') {
-                    const t = I18N[lang];
                     ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-                    roundRect(ctx, 60, 390, canvas.width - 120, 64, 12, true, false);
+                    roundRect(ctx, 60, 390, canvas.width - 120, 46, 12, true, false);
                     ctx.fillStyle = '#ffd54f'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-                    ctx.fillText(`STAGE ${currentStage}`, canvas.width / 2, 416);
-                    ctx.fillStyle = '#fff'; ctx.font = '13px sans-serif';
-                    ctx.fillText(t.tapToLaunch, canvas.width / 2, 439);
+                    ctx.fillText(`${t.stage} ${currentStage}`, canvas.width / 2, 419);
                 }
 
 
                 if (gameState === 'STAGE_TRANSITION') {
-                    const t = I18N[lang];
                     ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
                     roundRect(ctx, 50, 260, canvas.width - 100, 100, 16, true, false);
                     ctx.fillStyle = '#ffd54f';
@@ -925,37 +915,35 @@
                 requestAnimationFrame(loop);
             }
 
-            function refreshStageSelect() {
-                const box = document.getElementById('stageSelectBox');
-                const sel = document.getElementById('stageSelect');
-                if (maxUnlockedStage <= 1) {
-                    box.classList.add('hidden');
-                    return;
-                }
-                box.classList.remove('hidden');
-                const prev = sel.value;
-                sel.innerHTML = '';
-                for (let i = 1; i <= maxUnlockedStage; i++) {
-                    const opt = document.createElement('option');
-                    opt.value = String(i);
-                    opt.textContent = `STAGE ${i}`;
-                    sel.appendChild(opt);
-                }
-                if (prev && parseInt(prev, 10) <= maxUnlockedStage) sel.value = prev;
+            function updateControlLabels() {
+                const t = I18N[lang];
+                const muteLabel = isMuted ? t.unmute : t.mute;
+                langBtn.setAttribute('aria-label', t.language);
+                langBtn.title = t.language;
+                muteBtn.textContent = isMuted ? '🔇' : '🔊';
+                muteBtn.setAttribute('aria-pressed', String(isMuted));
+                muteBtn.setAttribute('aria-label', muteLabel);
+                muteBtn.title = muteLabel;
             }
-
 
             function applyLanguage() {
                 const t = I18N[lang];
+                document.documentElement.lang = lang;
                 document.getElementById('titleText').textContent = t.title;
                 document.getElementById('descText').textContent = t.desc;
-                document.getElementById('stageLabel').textContent = t.stageLabel;
                 document.getElementById('startBtn').textContent = t.play;
                 document.getElementById('retryBtn').textContent = t.retry;
                 document.getElementById('scoreLabel').textContent = t.score;
                 document.getElementById('highScoreLabel').textContent = t.highScore;
+                document.getElementById('instructionBar').textContent = t.instruction;
                 document.getElementById('legendBox').innerHTML = t.legend.map(txt => `<span>${txt}</span>`).join('');
-                refreshStageSelect();
+                if (gameState === 'GAMEOVER' || gameState === 'ALLCLEAR') {
+                    const isAllClear = gameState === 'ALLCLEAR';
+                    document.getElementById('resultIcon').textContent = isAllClear ? '👑🐈‍⬛🐟' : '😿';
+                    document.getElementById('resultTitle').textContent = isAllClear ? t.allClear : t.gameOver;
+                    document.getElementById('resultSub').textContent = isAllClear ? t.allClearSub : t.gameOverSub;
+                }
+                updateControlLabels();
             }
 
             document.getElementById('startBtn').addEventListener('click', startNewGame);
@@ -963,13 +951,13 @@
                 document.getElementById('resultScreen').classList.add('hidden');
                 document.getElementById('startScreen').classList.remove('hidden');
             });
-            document.getElementById('langBtn').addEventListener('click', () => {
+            langBtn.addEventListener('click', () => {
                 lang = lang === 'ja' ? 'en' : 'ja';
                 applyLanguage();
             });
-            document.getElementById('muteBtn').addEventListener('click', () => {
+            muteBtn.addEventListener('click', () => {
                 isMuted = !isMuted;
-                document.getElementById('muteBtn').textContent = isMuted ? '🔇' : '🔊';
+                updateControlLabels();
             });
 
             applyLanguage();
